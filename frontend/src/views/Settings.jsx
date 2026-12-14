@@ -10,7 +10,7 @@ import { wakeLockSupported } from '../lib/wakelock.js'
 import { t, LANGS, INSTR_LANGS } from '../lib/i18n.js'
 import { DEMO, REPO } from '../lib/demo.js'
 import { MOBILE, shareExport, syncReminder } from '../lib/mobile.js'
-import { loadStarterPlan, confirmSheet, importFromApp } from '../sheets.jsx'
+import { loadStarterPlan, confirmSheet, importFromApp, plateStackSheet } from '../sheets.jsx'
 import { coachAvailable, hasConsent } from '../lib/coach.js'
 import { forgetCoach } from '../lib/coach-api.js'
 import Icon from '../components/Icon.jsx'
@@ -141,6 +141,12 @@ export default function Settings() {
           options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
           value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
       </Row>
+    </Section>
+
+    <Section title={t('Reference')}>
+      <Row icon="plate" iconTint="var(--blue)" title={t('Weights by plate')}
+        subtitle={t('Cable stacks: what each pin level actually weighs.')}
+        accessory="chevron" onClick={() => plateStackSheet({ unit: S.unit })} />
     </Section>
 
     {coachAvailable(config, user, { demo: DEMO, mobile: MOBILE }) && (

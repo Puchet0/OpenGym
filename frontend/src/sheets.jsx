@@ -19,6 +19,7 @@ import { parseImport, mergeImport } from './lib/import-csv.js'
 import { buildPlanBundle, parsePlan, mergePlan, printPlan } from './lib/plan-share.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { nextPrescription, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC } from './lib/progression.js'
+import { PLATE_STACK, plateWeight, nearestPlateLevel } from './lib/plates.js'
 import { MOBILE, shareExport } from './lib/mobile.js'
 
 const S = () => useStore.getState().S
@@ -154,7 +155,7 @@ function loadRoutines(chosen) {
 // below an everyday squat.
 const W_LO = 1
 const wHi = unit => (unit === 'lb' ? 660 : 300)
-function WeightInput({ value, setValue, unit }) {
+function WeightInput({ value, setValue, unit, plates }) {
   const W_HI = wHi(unit)
   const clamp = x => Math.max(W_LO, Math.min(W_HI, Math.round((x || 0) * 10) / 10))
   const sv = Math.max(W_LO, Math.min(W_HI, value))
@@ -171,9 +172,44 @@ function WeightInput({ value, setValue, unit }) {
       <button className="chip" onClick={() => onSlide(value + 0.5)}>+0.5</button>
       <button className="chip" onClick={() => onSlide(value + 1)}>+1</button>
     </div>
+    {plates && <div className="chips" style={{ justifyContent: 'center', margin: '8px 0' }}>
+      <button className="chip nocap" onClick={() => plateStackSheet({ value, unit, onPick: v => setValue(clamp(v)) })}>{t('Weights by plate')}</button>
+    </div>}
     <Slider value={sv} min={W_LO} max={W_HI} step={0.5} onChange={onSlide} />
   </>
 }
+
+/* ============================ plate stack reference ============================ */
+// A pin-loaded stack's levels don't map to round numbers in both units, so the
+// conversion is shown next to each level instead of left as mental arithmetic.
+function PlateStack({ value = 0, unit = 'kg', onPick = null, close }) {
+  const near = nearestPlateLevel(value, unit)
+  return <>
+    <h3>{t('Weights by plate')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('20 levels, 10 lb apart. Level 1 is the carriage alone.')}</div>
+    {onPick && <div className="muted small" style={{ marginBottom: 12 }}>{t('Tap a level to use that weight')}</div>}
+    <div className="list">
+      {PLATE_STACK.map(row => {
+        const body = <>
+          <div className="grow">
+            <div className="tt">{t('Level {0}', row.level)}</div>
+            <div className="ss">
+              {unit === 'lb' ? <b className="accent">{row.lb} lb</b> : <>{row.lb} lb</>} · {unit === 'kg' ? <b className="accent">{row.kg} kg</b> : <>{row.kg} kg</>}
+            </div>
+          </div>
+          {row.pin && <span className="tag">{t('Yellow pin')}</span>}
+        </>
+        // The nearest row is the one the user is on right now — the whole
+        // point is finding your current pin level in the list.
+        const style = row.level === near ? { background: 'var(--acc-soft)' } : undefined
+        return onPick
+          ? <button key={row.level} className="item tap" style={style} onClick={() => { onPick(plateWeight(row.level, unit)); close() }}>{body}</button>
+          : <div key={row.level} className="item" style={style}>{body}</div>
+      })}
+    </div>
+  </>
+}
+export const plateStackSheet = opts => ui().openSheet(close => <PlateStack {...opts} close={close} />)
 
 /* ============================ body weight ============================ */
 function BwSheet({ required, onDone, close }) {
@@ -388,6 +424,7 @@ function ExerciseDetail({ ex, close }) {
     {ex.desc && <div className="exnote">{ex.desc}</div>}
     {best > 0 && <div className="small row" style={{ marginBottom: 6, gap: 5 }}><Icon name="trophy" style={{ fontSize: 14, color: 'var(--yellow)' }} />{t('Best:')} <b className="accent">{fmtNum(best)} {st.unit}</b>{last ? ` · ${t('last')} ${fmtDate(last.d)}: ${last.sets.map(s => setLabel(ex.id, s, last.target)).join(', ')}` : ''}</div>}
     <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex)}>{t('Add to my plan')}</Button>
+    {ex.eq === 'cable' && <Button icon="plate" style={{ margin: '0 0 4px' }} onClick={() => plateStackSheet({ value: best, unit: st.unit })}>{t('Weights by plate')}</Button>}
     {ex.custom && <div className="row" style={{ gap: 8, marginTop: 8 }}>
       <Button icon="pencil" style={{ flex: 1 }} onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>
       <Button variant="danger" icon="trash" style={{ flex: 1 }} onClick={() => deleteCustomEx(ex, close)}>{t('Delete')}</Button>
@@ -918,7 +955,7 @@ function TopWeight({ entryIdx, close }) {
   return <>
     <h3 className="capitalize row" style={{ gap: 8 }}><Icon name="checkCircle" style={{ color: 'var(--acc)' }} />{t('{0} done', ex.n)}</h3>
     <div className="muted small">{t('Confirm the weight you worked with — your highest becomes the default next time.')}{!unitDone && unit.length > 1 ? ' ' + t('Then finish the superset partner.') : ''}</div>
-    <WeightInput value={v} setValue={setV} unit={st.unit} />
+    <WeightInput value={v} setValue={setV} unit={st.unit} plates />
     <div style={{ height: 10 }} />
     {prevBest > 0 ? <div className="small dim" style={{ textAlign: 'center', marginBottom: 12 }}>{t('Previous best:')} {fmtNum(prevBest)} {st.unit}{maxSet > prevBest && <span style={{ color: 'var(--yellow)' }}> — {t('new record!')}</span>}</div> : <div style={{ height: 4 }} />}
     {unitDone ? <>

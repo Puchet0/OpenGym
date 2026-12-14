@@ -717,4 +717,12 @@ export default {
   '{0}: rep-range floor': '{0}: mínimo del rango de repeticiones',
   '{0}: reps': '{0}: repeticiones',
   '{0}: sets': '{0}: series',
+  '20 levels, 10 lb apart. Level 1 is the carriage alone.': '20 niveles de 10 lb. El nivel 1 es solo el carro.',
+  'Cable stacks: what each pin level actually weighs.': 'Placas de polea: cuánto pesa realmente cada nivel.',
+  'Level': 'Nivel',
+  'Level {0}': 'Nivel {0}',
+  'Reference': 'Referencia',
+  'Tap a level to use that weight': 'Tocá un nivel para usar ese peso',
+  'Weights by plate': 'Pesos por placa',
+  'Yellow pin': 'Pin amarillo',
 }
